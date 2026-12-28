@@ -603,6 +603,64 @@ def oewn():
     package('open-english-wordnet', 'en-en', ('وورد نت الإنجليزي المفتوح', 'Open English WordNet'), ('النسخة الأحدث من وورد نت: كلمات جديدة وتصحيحات وأمثلة ومرادفات وأضداد.','The maintained successor of WordNet: new words, corrections, examples, synonyms and antonyms.'),
         'CC BY 4.0 / WordNet License', 'https://github.com/globalwordnet/english-wordnet', '#0369A1', ent, syn)
 
+def khizana():
+    """Build from the data/ directory of samt-qa/khizanat-almaajim (see README)."""
+    # Keep the same lemma links as the shipped Lisan, even in a partial build.
+    with zipfile.ZipFile(f'{OUT}/lisan-al-arab.zip') as z:
+        idx = z.read('lisan-al-arab/lisan-al-arab.idx')
+        syn = z.read('lisan-al-arab/lisan-al-arab.syn')
+    heads, i = [], 0
+    while i < len(idx):
+        j = idx.index(0, i)
+        heads.append(norm(idx[i:j].decode()))
+        i = j + 9
+    links, i = defaultdict(set), 0
+    while i < len(syn):
+        j = syn.index(0, i)
+        links[heads[struct.unpack_from('>I', syn, j + 1)[0]]].add(syn[i:j].decode())
+        i = j + 5
+
+    books = [
+        ('mukhtar', 'mukhtar-al-sihah', ('مختار الصحاح', 'Mukhtar al-Sihah'),
+         ('للرازي، مختصر الصحاح للجوهري مع شواهد على استعمال الكلمات.',
+          "Al-Razi’s abridgment of al-Jawhari’s al-Sihah, with usage examples."), '#A16207'),
+        ('qamus', 'al-qamus-al-muhit', ('القاموس المحيط', 'Al-Qamus al-Muhit'),
+         ('للفيروزآبادي، معجم موجز يشرح الألفاظ ومعانيها بحسب الجذور.',
+          'Al-Firuzabadi’s concise lexicon of Arabic words and meanings by root.'), '#0369A1'),
+        ('taj', 'taj-al-arus', ('تاج العروس', 'Taj al-Arus'),
+         ('للزبيدي، شرح موسع للقاموس المحيط مع شواهد لغوية وشعرية.',
+          'Al-Zabidi’s extensive commentary on al-Qamus al-Muhit, with literary citations.'), '#9F1239')]
+    def plain(s):
+        return re.sub(r'[\u064b-\u0652\u0670]', '', unicodedata.normalize('NFC', s or '')).strip()
+
+    for code, did, names, desc, color in books:
+        path = f'{SRC}/data/{code}'
+        with open(f'{path}/meta.json', encoding='utf8') as f:
+            meta = json.load(f)
+        entries, aliases, empty = [], set(), 0
+        for part in meta['files']:
+            with open(f"{path}/{part['file']}", encoding='utf8') as f:
+                rows = json.load(f)
+            for row in rows:
+                if not row['text'].strip():
+                    empty += 1
+                    continue
+                head = plain(row['head'])
+                root = plain(row['root']) or head
+                article = ar_article(plain(row['text']).replace('\n', '|'), root)
+                if not article or not head or len(head.encode()) >= 250:
+                    raise ValueError((did, head))
+                entries.append((head, article))
+                aliases.add((root, head))
+                if head.startswith('ال') and len(head) > 3:
+                    aliases.add((head[2:], head))
+                aliases.update((w, head) for w in links.get(norm(root), ()))
+        if not entries or len(entries) + empty != meta['entries']:
+            raise ValueError(f'Incomplete source for {did}')
+        package(did, 'ar-ar', names, desc, 'Public domain text / samt-qa CC BY 4.0 / Bayan GPL root links',
+                f'https://github.com/samt-qa/khizanat-almaajim/tree/f0faa08f5d21c512f9b66bd7929c8fd19f408562/data/{code}',
+                color, entries, sorted(aliases))
+
 jobs = OrderedDict([
  ('classical', classical), ('syn', wn_ar),
  ('wik-ar', lambda: wik('Arabic-English_Wiktionary_dictionary_stardict','wiktionary-ar-en','ar-en',('ويكاموس (عربي - إنجليزي)','Wiktionary Arabic-English'),('معانٍ مرتبة مع تصريفات الأفعال والأسماء في البحث.','Ordered senses; inflected forms are searchable.'),'#0E7490')),
@@ -613,6 +671,9 @@ jobs = OrderedDict([
  ('oewn', oewn), ('wordnet', wn_en), ('gcide', gcide), ('cmu', cmu), ('moby', moby), ('roget', roget),
  ('wik-en', lambda: wik('English-English_Wiktionary_dictionary_stardict','wiktionary-en','en-en',('ويكاموس (إنجليزي - إنجليزي)','Wiktionary English'),('أكبر قاموس إنجليزي حر: كلمات حديثة وعامية ومصطلحات.','The largest free English dictionary: modern, slang and technical words.'),'#BE123C')),
 ])
+# Additional source set, optional for legacy builds.
+if 'khizana' in only or os.path.isfile(f'{SRC}/data/taj/meta.json'):
+    jobs['khizana'] = khizana
 for k, f in jobs.items():
     if not only or k in only: f()
 if only and os.path.exists(f'{OUT}/catalog.json'):  # a partial run updates the list in place
