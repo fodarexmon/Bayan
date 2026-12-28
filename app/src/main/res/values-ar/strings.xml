@@ -110,4 +110,8 @@
     <string name="channel">البحث السريع</string>
     <string name="popup_label">بيان</string>
     <string name="enable">مفعّل</string>
+    <string name="drive_hint">اختر Bayan.json وملفات ZIP معًا من درايف. اختيار جديد يستبدل الربط السابق. تبقى القواميس المثبتة بعد فصل الربط.</string>
+    <string name="drive_link">اختيار الملفات</string>
+    <string name="drive_unlink">فصل الربط</string>
+    <string name="drive_error">تعذّر فتح ملفات درايف. أعد اختيار Bayan.json والقواميس المطابقة له معًا.</string>
 </resources>

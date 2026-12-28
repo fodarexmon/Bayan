@@ -51,7 +51,22 @@ object Import { val progress = MutableStateFlow<Float?>(null); val message = Mut
     val prefs by app.settings.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable(initialTab)
     var details by remember { mutableStateOf<String?>(null) }; var askRepo by remember { mutableStateOf(false) }; var refreshing by remember { mutableStateOf(false) }
-    fun get(l: List<CatalogItem>) { if (app.catalog.url("x") == null) askRepo = true else l.forEach(app.catalog::download) }
+    var linking by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            linking = true
+            try { app.catalog.linkDrive(uris) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { Toast.makeText(context, R.string.drive_error, Toast.LENGTH_LONG).show() }
+            finally { linking = false }
+        }
+    }
+    fun get(l: List<CatalogItem>) {
+        for (item in l) {
+            if (item.document == null && app.catalog.url("x") == null) askRepo = true
+            else app.catalog.download(item)
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Header(stringResource(R.string.dictionaries)) {
             Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(CircleShape).background(Color.Black.copy(alpha = .22f)).padding(4.dp)) {
@@ -88,6 +103,26 @@ object Import { val progress = MutableStateFlow<Float?>(null); val message = Mut
                             Column(Modifier.weight(1f).padding(12.dp)) { Text(stringResource(R.string.repo), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant); Text(prefs.repo.ifBlank { stringResource(R.string.repo_hint) }, fontWeight = FontWeight.Bold) }
                             IconButton({ if (app.catalog.url("x") == null) askRepo = true else { refreshing = true; scope.launch { val r = app.catalog.refresh(); refreshing = false; Toast.makeText(context, r?.let(::reasonText) ?: R.string.refreshed, Toast.LENGTH_LONG).show() } } }, enabled = !refreshing) {
                                 if (refreshing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh)) }
+                        }
+                    }
+                    item {
+                        val linked = items.filter { it.document != null }
+                        val busy = linking || linked.any { jobs[it.id] is Job.Running }
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(14.dp)) {
+                            Text("Google Drive", fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.drive_hint), style = MaterialTheme.typography.bodyMedium)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FilledTonalButton({ picker.launch(arrayOf("*/*")) }, enabled = !busy) {
+                                    Text(stringResource(R.string.drive_link))
+                                }
+                                if (linking) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp))
+                                if (linked.isNotEmpty()) TextButton({
+                                    scope.launch {
+                                        linking = true
+                                        try { app.catalog.unlinkDrive() } finally { linking = false }
+                                    }
+                                }, enabled = !busy) { Text(stringResource(R.string.drive_unlink)) }
+                            }
                         }
                     }
                     if (todo.isNotEmpty()) item { Button({ get(todo) }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.download_all, Formatter.formatShortFileSize(context, todo.sumOf { it.size })), fontWeight = FontWeight.Bold) } }
@@ -127,12 +162,12 @@ object Import { val progress = MutableStateFlow<Float?>(null); val message = Mut
                 else -> FilledTonalButton(get, contentPadding = PaddingValues(horizontal = 14.dp)) { Text(stringResource(if (job is Job.Failed) R.string.retry else R.string.download), fontWeight = FontWeight.Bold) }
             }
         }
-        Text(if (ar) x.descAr else x.descEn, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
+        Text((if (x.document != null) "Google Drive · " else "") + (if (ar) x.descAr else x.descEn), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium)
         if (job is Job.Running) {
             Text(if (job.installing) stringResource(R.string.installing) else "${(job.progress * 100).toInt()}%", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             LinearProgressIndicator({ job.progress }, Modifier.fillMaxWidth().padding(top = 4.dp), color = hex(x.color))
         }
-        if (job is Job.Failed) Text(stringResource(reasonText(job.reason)), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        if (job is Job.Failed) Text(stringResource(if (x.document != null && job.reason == Reason.NotFound) R.string.drive_error else reasonText(job.reason)), Modifier.padding(top = 6.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

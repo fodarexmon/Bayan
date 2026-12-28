@@ -110,4 +110,8 @@
     <string name="channel">Quick search</string>
     <string name="popup_label">Bayan</string>
     <string name="enable">On</string>
+    <string name="drive_hint">Select Bayan.json and the ZIP files together in Drive. A new selection replaces the previous links. Installed dictionaries stay on your device after unlinking.</string>
+    <string name="drive_link">Select files</string>
+    <string name="drive_unlink">Unlink</string>
+    <string name="drive_error">Unable to open Drive files. Select Bayan.json and its matching ZIP files together again.</string>
 </resources>
