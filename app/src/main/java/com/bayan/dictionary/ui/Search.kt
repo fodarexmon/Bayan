@@ -30,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -101,10 +102,11 @@ class SearchState {
         busy = false; found = f; onFound(f)
         if (f.cards.isNotEmpty() && prefs.saveHistory) { delay(if (compact) 1500 else 0); withContext(Dispatchers.IO) { app.store.visited(w) } }
     }
-    Box(modifier.fillMaxWidth()) {
+    // Without the clip a WebView's first frame can paint over the bars around it.
+    Box(modifier.fillMaxWidth().clipToBounds()) {
         if (found != null && !LocalInspectionMode.current) {
             var shown by remember { mutableStateOf<Found?>(null) }
-            AndroidView({ ResultView(it) }, Modifier.fillMaxSize(), onRelease = { it.destroy() }) { v -> v.onWord = onWord; if (shown !== found) { shown = found; found?.let { v.show(it.html) } } }
+            AndroidView({ ResultView(it) }, Modifier.fillMaxSize().clipToBounds(), onRelease = { it.destroy() }) { v -> v.onWord = onWord; if (shown !== found) { shown = found; found?.let { v.show(it.html) } } }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
     }
