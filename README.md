@@ -27,6 +27,11 @@
 | arabic-wordnet-*, arabic-synonyms | Arabic WordNet v2 via [omwn/omw-data](https://github.com/omwn/omw-data), glosses from WordNet 3.0 | CC BY-SA 3.0 / WordNet License |
 | wiktionary-* | [Vuizur/Wiktionary-Dictionaries](https://github.com/Vuizur/Wiktionary-Dictionaries) | CC BY-SA 3.0 / GFDL |
 | freedict-* | [FreeDict](https://github.com/freedict/fd-dictionaries), data by Arabeyes.org | GPL-2.0-or-later |
+| open-english-wordnet | [Open English WordNet](https://github.com/globalwordnet/english-wordnet), © The Open English WordNet Team, derived from Princeton WordNet | CC BY 4.0 / WordNet License |
+| gcide | [GNU Collaborative International Dictionary of English](https://gcide.gnu.org.ua), from Webster 1913 | GPL-3.0-or-later |
+| moby-thesaurus | Moby Thesaurus II by Grady Ward | Public domain |
+| roget-1911 | Roget's Thesaurus (1911), prepared by MICRA, Inc. | Public domain |
+| cmu-pronunciation | [CMUdict](https://github.com/cmusphinx/cmudict), © 1993-2015 Carnegie Mellon University; converted to IPA | BSD-2-Clause |
 | wordnet | Princeton University, WordNet 3.0 | WordNet License |
 
 Word-to-root links in the classical dictionaries come from Buckwalter and [Arramooz](https://github.com/linuxscout/arramooz) (GPL).
