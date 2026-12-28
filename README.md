@@ -1,0 +1,38 @@
+<div dir="rtl">
+
+# بيان — قاموس StarDict ملون بدون إنترنت
+
+تطبيق أندرويد (Kotlin + Compose) لأربعة اتجاهات: عربي-عربي، عربي-إنجليزي، إنجليزي-إنجليزي، إنجليزي-عربي.
+
+## رفع المشروع على GitHub
+1. أنشئ مشروعًا **عامًا (Public)**، لأن التطبيق ينزّل القواميس من روابط عامة.
+2. ارفع محتويات هذا المجلد كما هي، بحيث يكون مجلد `dictionaries` في أول المشروع، على فرع `main`.
+3. افتح تبويب Actions: سيُبنى ملف APK تلقائيًا، واسم مشروعك مسجل بداخله.
+
+إذا استخدمت الـ APK الجاهز بدلًا من ذلك: القواميس ← للتنزيل ← اكتب `اسم المستخدم/اسم المشروع` مرة واحدة.
+
+## إضافة قاموس إلى المشروع
+ضع ملف zip فيه ملفات StarDict داخل `dictionaries`، وأضف له سطرًا في `dictionaries/catalog.json` بحجمه و`sha256` الخاص به. المشروع عام، فلا ترفع إلا ما تسمح رخصته بالتوزيع. القواميس التجارية التي تملكها استوردها من داخل التطبيق.
+
+</div>
+
+## Dictionary sources
+
+| Files | Source | Licence |
+|---|---|---|
+| lisan-al-arab, sihah, maqayis, mufradat | Classical works, text from [wizsk/mujamalat](https://github.com/wizsk/mujamalat); modern editors' footnotes removed | Public domain works |
+| lane-lexicon | E. W. Lane (1863), text from wizsk/mujamalat | Public domain work |
+| buckwalter-ar-en | AraMorph 1.0 lexicon, © 2002 QAMUS LLC, © 2002 Trustees of the University of Pennsylvania | GPL-2.0 |
+| modern-en-ar | Inverted from the Buckwalter lexicon and Wiktionary | GPL-2.0 / CC BY-SA 3.0 |
+| arabic-wordnet-*, arabic-synonyms | Arabic WordNet v2 via [omwn/omw-data](https://github.com/omwn/omw-data), glosses from WordNet 3.0 | CC BY-SA 3.0 / WordNet License |
+| wiktionary-* | [Vuizur/Wiktionary-Dictionaries](https://github.com/Vuizur/Wiktionary-Dictionaries) | CC BY-SA 3.0 / GFDL |
+| freedict-* | [FreeDict](https://github.com/freedict/fd-dictionaries), data by Arabeyes.org | GPL-2.0-or-later |
+| wordnet | Princeton University, WordNet 3.0 | WordNet License |
+
+Word-to-root links in the classical dictionaries come from Buckwalter and [Arramooz](https://github.com/linuxscout/arramooz) (GPL).
+All files were converted by `tools/build_dictionaries.py`, which is their source form. Fonts: Tajawal and Amiri (SIL OFL 1.1).
+
+## Tests
+
+    adb push dictionaries /data/local/tmp/
+    ./gradlew connectedDebugAndroidTest
