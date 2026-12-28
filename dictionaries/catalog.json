@@ -213,6 +213,21 @@
    "file": "freedict-ar-en.zip"
   },
   {
+   "id": "freedict2-archive-ar-en",
+   "direction": "ar-en",
+   "nameAr": "FreeDict2 0.6.2 (عربي – إنجليزي)",
+   "nameEn": "FreeDict2 0.6.2 (Arabic–English)",
+   "descAr": "نسخة أرشيفية من عرب آيز، إصدار 0.6.2. تتداخل بعض المداخل مع فري ديكت الحديث.",
+   "descEn": "Arabeyes archive, edition 0.6.2. Some entries overlap with the current FreeDict dictionary.",
+   "license": "GPL-2.0-or-later",
+   "source": "https://stardict.uber.space/freedict2/stardict-freedict2-ara-eng-2.4.2.tar.bz2",
+   "color": "#155E75",
+   "entries": 49656,
+   "size": 1048813,
+   "sha256": "592af16a0561b31a6aa4f90ccff1f2c5c42b04947b144160fea97a1e331bee4c",
+   "file": "freedict2-archive-ar-en.zip"
+  },
+  {
    "id": "wordnet",
    "direction": "en-en",
    "nameAr": "وورد نت (إنجليزي - إنجليزي)",
@@ -361,6 +376,36 @@
    "size": 1042975,
    "sha256": "44c719d4d3139e41b6b408858e7170fe171974d2953a2669f1008519cb86c3a7",
    "file": "freedict-en-ar.zip"
+  },
+  {
+   "id": "freedict-archive-en-ar",
+   "direction": "en-ar",
+   "nameAr": "FreeDict 0.0.2 (إنجليزي – عربي)",
+   "nameEn": "FreeDict 0.0.2 (English–Arabic)",
+   "descAr": "نسخة أرشيفية من عرب آيز، إصدار 0.0.2. تتداخل بعض المداخل مع فري ديكت الحديث.",
+   "descEn": "Arabeyes archive, edition 0.0.2. Some entries overlap with the current FreeDict dictionary.",
+   "license": "GPL",
+   "source": "https://stardict.uber.space/freedict.de/stardict-freedict-eng-ara-2.4.2.tar.bz2",
+   "color": "#0F766E",
+   "entries": 83693,
+   "size": 1387660,
+   "sha256": "8b7d4da5ddb28b0f9200e1eaf1948ef3406b4610888d0b4650feca3ce2fc3a5a",
+   "file": "freedict-archive-en-ar.zip"
+  },
+  {
+   "id": "freedict2-archive-en-ar",
+   "direction": "en-ar",
+   "nameAr": "FreeDict2 0.6.2 (إنجليزي – عربي)",
+   "nameEn": "FreeDict2 0.6.2 (English–Arabic)",
+   "descAr": "نسخة أرشيفية من عرب آيز، إصدار 0.6.2. تتداخل بعض المداخل مع فري ديكت الحديث.",
+   "descEn": "Arabeyes archive, edition 0.6.2. Some entries overlap with the current FreeDict dictionary.",
+   "license": "GPL-2.0-or-later",
+   "source": "https://stardict.uber.space/freedict2/stardict-freedict2-eng-ara-2.4.2.tar.bz2",
+   "color": "#A16207",
+   "entries": 87193,
+   "size": 1488265,
+   "sha256": "2b28a4d74b42e13ea86555c3b34f826dab7c3ff80d810670a05ff8316e73085b",
+   "file": "freedict2-archive-en-ar.zip"
   }
  ]
 }

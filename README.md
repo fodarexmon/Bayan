@@ -27,7 +27,8 @@
 | modern-en-ar | Inverted from the Buckwalter lexicon and Wiktionary | GPL-2.0 / CC BY-SA 3.0 |
 | arabic-wordnet-*, arabic-synonyms | Arabic WordNet v2 via [omwn/omw-data](https://github.com/omwn/omw-data), glosses from WordNet 3.0 | CC BY-SA 3.0 / WordNet License |
 | wiktionary-* | [Vuizur/Wiktionary-Dictionaries](https://github.com/Vuizur/Wiktionary-Dictionaries) | CC BY-SA 3.0 / GFDL |
-| freedict-* | [FreeDict](https://github.com/freedict/fd-dictionaries), data by Arabeyes.org | GPL-2.0-or-later |
+| freedict-archive-en-ar, freedict2-archive-en-ar, freedict2-archive-ar-en | Arabeyes via [FreeDict](https://stardict.uber.space/freedict.de/) and [FreeDict2](https://stardict.uber.space/freedict2/) | GPL (0.0.2), GPL-2.0-or-later (0.6.2). See SOURCE.txt and COPYING.txt inside each ZIP. |
+| freedict-ar-en, freedict-en-ar | [FreeDict](https://github.com/freedict/fd-dictionaries), data by Arabeyes.org | GPL-2.0-or-later |
 | open-english-wordnet | [Open English WordNet](https://github.com/globalwordnet/english-wordnet), © The Open English WordNet Team, derived from Princeton WordNet | CC BY 4.0 / WordNet License |
 | gcide | [GNU Collaborative International Dictionary of English](https://gcide.gnu.org.ua), from Webster 1913 | GPL-3.0-or-later |
 | moby-thesaurus | Moby Thesaurus II by Grady Ward | Public domain |
@@ -41,6 +42,10 @@ All files were converted by `tools/build_dictionaries.py`, which is their source
 ## Rebuild the three Khizana dictionaries
 
 Run `python3 tools/build_dictionaries.py /path/to/khizanat-almaajim dictionaries khizana` with the linked revision and the existing `dictionaries/lisan-al-arab.zip`. The converter omits edition vocalisation and page metadata, skips empty entries (10 in Taj), formats the Arabic text for Bayan and reuses word-to-root links from the shipped Lisan. The source data licence is in [LICENSE-DATA.md](https://github.com/samt-qa/khizanat-almaajim/blob/f0faa08f5d21c512f9b66bd7929c8fd19f408562/LICENSE-DATA.md).
+
+## Rebuild the archived Arabeyes dictionaries
+
+Download the three original StarDict tarballs from the archive entries’ `source` URLs in `dictionaries/catalog.json` into one directory. Run `python3 tools/build_dictionaries.py /path/to/tarballs dictionaries freedict-archive`. This verifies the source hashes, repairs padded index records in FreeDict2, and preserves the original notices. The archived editions overlap with the current FreeDict releases and can be installed independently.
 
 ## Tests
 

@@ -661,6 +661,75 @@ def khizana():
                 f'https://github.com/samt-qa/khizanat-almaajim/tree/f0faa08f5d21c512f9b66bd7929c8fd19f408562/data/{code}',
                 color, entries, sorted(aliases))
 
+def archived_freedict():
+    """Repackage the Arabeyes StarDict releases without changing the translations."""
+    import tarfile
+    books = [
+        ('freedict', 'eng-ara', 'en-ar', '0.0.2', 83697, '#0F766E',
+         '5612779cfddc596c4d87e5a6e2589c540acf56a0ad80f054babb94c09675a85a'),
+        ('freedict2', 'eng-ara', 'en-ar', '0.6.2', 87198, '#A16207',
+         '06a8c542f4c3902fc8a11b69c29394b4351ac60dc0e57d7ddec8cb95d450010e'),
+        ('freedict2', 'ara-eng', 'ar-en', '0.6.2', 49661, '#155E75',
+         '1e8e1cf34ada050c39da7d628e24c5c2fa0add96e7351e5c081d017160e5fd9a')]
+    for series, pair, direction, edition, count, color, digest in books:
+        name = f'stardict-{series}-{pair}-2.4.2.tar.bz2'
+        path = os.path.join(SRC, name)
+        with open(path, 'rb') as f:
+            if hashlib.sha256(f.read()).hexdigest() != digest:
+                raise ValueError(f'Unexpected archive: {name}')
+        with tarfile.open(path, 'r:bz2') as archive:
+            files = {m.name.split('.')[-1]: archive.extractfile(m).read()
+                     for m in archive if m.isfile() and m.name.endswith(('.idx', '.dict.dz'))}
+        idx, data = files['idx'], gzip.decompress(files['dz'])
+        # FreeDict2 stored each big-endian uint32 followed by four zero bytes.
+        padded = series == 'freedict2'
+        record = struct.Struct('>I4sI4s' if padded else '>II')
+        entries, metadata = [], []
+        i = 0
+        while i < len(idx):
+            end = idx.index(0, i)
+            word = idx[i:end].decode()
+            values = record.unpack_from(idx, end + 1)
+            i = end + 1 + record.size
+            if padded:
+                offset, pad1, size, pad2 = values
+                if any(pad1 + pad2):
+                    raise ValueError('Invalid index padding')
+            else:
+                offset, size = values
+            if not size or offset + size > len(data):
+                raise ValueError(f'Invalid article: {word}')
+            value = data[offset:offset + size].decode()
+            if word.startswith('00database'):
+                metadata.append((word, value))
+                continue
+            content = '<br>'.join(esc(line.strip()) for line in value.splitlines() if line.strip())
+            entries.append((word, '<div dir="auto">' + content + '</div>'))
+        if len(entries) + len(metadata) != count:
+            raise ValueError(name)
+        label = 'FreeDict2' if padded else 'FreeDict'
+        folder = series if padded else 'freedict.de'
+        url = f'https://stardict.uber.space/{folder}/{name}'
+        did = f'{series}-archive-{direction}'
+        ar, en = ('عربي – إنجليزي', 'Arabic–English') if direction == 'ar-en' else ('إنجليزي – عربي', 'English–Arabic')
+        license_id = 'GPL-2.0-or-later' if padded else 'GPL'
+        package(did, direction, (f'{label} {edition} ({ar})', f'{label} {edition} ({en})'),
+                (f'نسخة أرشيفية من عرب آيز، إصدار {edition}. تتداخل بعض المداخل مع فري ديكت الحديث.',
+                 f'Arabeyes archive, edition {edition}. Some entries overlap with the current FreeDict dictionary.'),
+                license_id, url, color, entries)
+        if CATALOG[-1]['entries'] != len(entries):
+            raise ValueError(f'Skipped entries: {did}')
+        # Keep attribution and legal notices out of search results.
+        with zipfile.ZipFile(f'{OUT}/{did}.zip', 'a') as z:
+            notice = '\n\n'.join(k + '\n' + v for k, v in metadata)
+            notice += f'\n\nSource: {url}\nBayan: repackaged as HTML StarDict with standard offsets, 2026-12-28.\n'
+            z.writestr(zipfile.ZipInfo(f'{did}/SOURCE.txt', (2026, 12, 28, 0, 0, 0)), notice.encode())
+            with open(os.path.join(os.path.dirname(__file__), '../licenses/GPL-2.0.txt'), 'rb') as f:
+                z.writestr(zipfile.ZipInfo(f'{did}/COPYING.txt', (2026, 12, 28, 0, 0, 0)), f.read())
+        with open(f'{OUT}/{did}.zip', 'rb') as f:
+            payload = f.read()
+        CATALOG[-1].update(size=len(payload), sha256=hashlib.sha256(payload).hexdigest())
+
 jobs = OrderedDict([
  ('classical', classical), ('syn', wn_ar),
  ('wik-ar', lambda: wik('Arabic-English_Wiktionary_dictionary_stardict','wiktionary-ar-en','ar-en',('ويكاموس (عربي - إنجليزي)','Wiktionary Arabic-English'),('معانٍ مرتبة مع تصريفات الأفعال والأسماء في البحث.','Ordered senses; inflected forms are searchable.'),'#0E7490')),
@@ -674,6 +743,8 @@ jobs = OrderedDict([
 # Additional source set, optional for legacy builds.
 if 'khizana' in only or os.path.isfile(f'{SRC}/data/taj/meta.json'):
     jobs['khizana'] = khizana
+if 'freedict-archive' in only or os.path.isfile(f'{SRC}/stardict-freedict-eng-ara-2.4.2.tar.bz2'):
+    jobs['freedict-archive'] = archived_freedict
 for k, f in jobs.items():
     if not only or k in only: f()
 if only and os.path.exists(f'{OUT}/catalog.json'):  # a partial run updates the list in place
