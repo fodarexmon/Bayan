@@ -28,7 +28,10 @@ class ResultView(context: Context) : WebView(context) {
         addJavascriptInterface(Bridge(), "Bayan")
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { open(r.url); return true }
-            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse = serve(r.url)
+            // Recent WebView versions also ask here about the result page itself, which arrives as a data: address.
+            // It must be left alone: answering it like an unknown file replaces the page with an error.
+            override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? =
+                if (r.isForMainFrame || r.url.scheme == "data") null else serve(r.url)
         }
     }
 
