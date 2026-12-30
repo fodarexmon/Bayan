@@ -52,13 +52,14 @@ class MainActivity : AppCompatActivity() {
     private val incoming = mutableStateOf<String?>(null)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge()
-        if (savedInstanceState == null) incoming.value = intent.getStringExtra("word")
+        if (savedInstanceState == null) incoming.value = word(intent)
         app.catalog.relabel(); app.catalog.installStarters()
         setContent { BayanTheme { val m: MainModel = viewModel()
-            LaunchedEffect(incoming.value) { incoming.value?.takeIf { it.isNotBlank() }?.let { m.tab = 0; m.search.open(it) }; incoming.value = null }
+            LaunchedEffect(incoming.value) { incoming.value?.takeIf { it.isNotBlank() }?.let { m.tab = 0; if (it.startsWith("root:")) m.search.root = it.drop(5) else { m.search.root = null; m.search.open(it) } }; incoming.value = null }
             MainScreen(m) } }
     }
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); incoming.value = i.getStringExtra("word") }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); incoming.value = word(i) }
+    private fun word(i: Intent) = i.getStringExtra("root")?.let { "root:$it" } ?: i.getStringExtra("word")
 }
 
 @Composable fun MainScreen(m: MainModel) {
@@ -73,9 +74,9 @@ class MainActivity : AppCompatActivity() {
         BackHandler(m.tab != 0) { m.tab = 0 }
         Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().fillMaxSize()) {
             val app = LocalContext.current.app
-            val open: (String) -> Unit = { m.tab = 0; m.search.open(it) }
+            val open: (String) -> Unit = { m.tab = 0; m.search.root = null; m.search.open(it) }
             when (m.tab) {
-                0 -> SearchScreen(m.search) { m.tab = 1 }
+                0 -> if (m.search.root != null) RootScreen(m.search) else SearchScreen(m.search) { m.tab = 1 }
                 1 -> DictionariesScreen()
                 2 -> WordsScreen(R.string.favourites, "favourites", app.store.favourites.collectAsStateWithLifecycle().value, R.string.empty_fav, open)
                 3 -> WordsScreen(R.string.history, "history", app.store.history.collectAsStateWithLifecycle().value, R.string.empty_history, open)

@@ -17,9 +17,10 @@ import java.util.zip.*
 class EngineTest {
     private val c: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var lib: Library
+    private val roots by lazy { Roots(c.assets.open("roots.txt")) }
     private val zips = File("/data/local/tmp/dictionaries")
     private fun install(id: String, dir: String) = lib.install(listOf(Library.Source("$id.zip") { File(zips, "$id.zip").inputStream() }), Library.CatalogInfo(id, id, dir, "#7C3AED", "", "")).single()
-    @Before fun fresh() { File(c.filesDir, "dicts").deleteRecursively(); File(c.filesDir, "dictionaries.json").delete(); lib = Library(c) }
+    @Before fun fresh() { File(c.filesDir, "dicts").deleteRecursively(); File(c.filesDir, "dictionaries.json").delete(); lib = Library(c) { roots } }
 
     @Test fun arabicSpellingAndRoots() {
         install("sihah", "ar-ar"); install("buckwalter-ar-en", "ar-en")

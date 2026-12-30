@@ -114,4 +114,14 @@
     <string name="drive_link">Select files</string>
     <string name="drive_unlink">Unlink</string>
     <string name="drive_error">Unable to open Drive files. Select Bayan.json and its matching ZIP files together again.</string>
+    <string name="root">Root</string>
+    <string name="root_finder">Root finder</string>
+    <string name="pattern">Pattern</string>
+    <string name="root_hint">Type any Arabic word, with its prefixes and endings, to get its root and what the dictionaries say about it.</string>
+    <string name="root_tool">This may also be a particle or an adverb, which has no root.</string>
+    <string name="root_foreign">No Arabic root is known for this word. It is probably borrowed.</string>
+    <string name="root_none">No root was found. Check the spelling.</string>
+    <string name="root_arabic">Roots are for Arabic words.</string>
+    <string name="root_many">More than one root fits; the likelier comes first.</string>
+    <string name="root_no_article">None of your Arabic dictionaries has this root. More can be downloaded from the Dictionaries tab.</string>
 </resources>

@@ -37,6 +37,7 @@
 | wordnet | Princeton University, WordNet 3.0 | WordNet License |
 
 Word-to-root links in the classical dictionaries come from Buckwalter and [Arramooz](https://github.com/linuxscout/arramooz) (GPL).
+The root finder's data (`app/src/main/assets/roots.txt`) is built by `tools/build_roots.py` from the AraMorph 1.0 tables (GPL-2.0), Arramooz (GPL) and the root lists of the classical dictionaries.
 All files were converted by `tools/build_dictionaries.py`, which is their source form. Fonts: Tajawal and Amiri (SIL OFL 1.1).
 
 ## Rebuild the three Khizana dictionaries

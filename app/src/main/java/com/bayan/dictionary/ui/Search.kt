@@ -63,6 +63,8 @@ class SearchState {
     var text by mutableStateOf("")
     var word by mutableStateOf("")
     var direction by mutableStateOf<String?>(null)
+    /** The word in the root finder; null while the finder is closed. */
+    var root by mutableStateOf<String?>(null)
     val trail = mutableStateListOf<String>()
     fun open(w: String) { val c = cleanWord(w); if (c.isEmpty()) return; if (word.isNotEmpty() && word != c) trail += word; word = c; text = c }
     fun back(): Boolean {
@@ -89,7 +91,7 @@ class SearchState {
 }
 
 /** Shows the results for [word]; in the quick window this follows the typing. */
-@Composable fun Results(word: String, direction: String?, modifier: Modifier = Modifier, compact: Boolean = false, delay: Long = 0, onFound: (Found?) -> Unit = {}, onWord: (String) -> Unit) {
+@Composable fun Results(word: String, direction: String?, modifier: Modifier = Modifier, compact: Boolean = false, delay: Long = 0, onFound: (Found?) -> Unit = {}, onRoot: ((String) -> Unit)? = null, onWord: (String) -> Unit) {
     val context = LocalContext.current; val dark = LocalDark.current; val app = context.app
     val prefs by app.settings.state.collectAsStateWithLifecycle(); val dicts by app.library.dicts.collectAsStateWithLifecycle()
     var found by remember { mutableStateOf<Found?>(null) }; var busy by remember { mutableStateOf(false) }
@@ -106,7 +108,7 @@ class SearchState {
     Box(modifier.fillMaxWidth().clipToBounds()) {
         if (found != null && !LocalInspectionMode.current) {
             var shown by remember { mutableStateOf<Found?>(null) }
-            AndroidView({ ResultView(it) }, Modifier.fillMaxSize().clipToBounds(), onRelease = { it.destroy() }) { v -> v.onWord = onWord; if (shown !== found) { shown = found; found?.let { v.show(it.html) } } }
+            AndroidView({ ResultView(it) }, Modifier.fillMaxSize().clipToBounds(), onRelease = { it.destroy() }) { v -> v.onWord = onWord; onRoot?.let { v.onRoot = it }; if (shown !== found) { shown = found; found?.let { v.show(it.html) } } }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
     }
@@ -165,12 +167,13 @@ class SearchState {
             }
             s.word.isNotEmpty() -> {
                 WordBar(s.word, found, favs)
-                Results(s.word, s.direction, Modifier.weight(1f), onFound = { found = it }) { open(it) }
+                Results(s.word, s.direction, Modifier.weight(1f), onFound = { found = it }, onRoot = { focus.clearFocus(); s.root = it }) { open(it) }
             }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (dicts.isEmpty()) item {
                     Tile(if (jobs.isNotEmpty()) R.string.preparing else R.string.no_dicts, Icons.Rounded.AutoStories, Color(0xFF7C3AED), jobs.isNotEmpty(), toDictionaries)
                 }
+                item { Tile(R.string.root_finder, Icons.Rounded.AccountTree, Color(0xFF0D9488)) { s.root = "" } }
                 item {
                     Tile(R.string.random_word, Icons.Rounded.Casino, Color(0xFFDB2777)) { app.library.random(s.direction)?.let(open) }
                 }
@@ -184,6 +187,40 @@ class SearchState {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** "الكشف في المعاجم": type a word, get its root and the root's articles. */
+@Composable fun RootScreen(s: SearchState) {
+    val context = LocalContext.current; val dark = LocalDark.current; val app = context.app; val focus = LocalFocusManager.current
+    val prefs by app.settings.state.collectAsStateWithLifecycle(); val dicts by app.library.dicts.collectAsStateWithLifecycle()
+    val given = s.root.orEmpty(); var text by remember { mutableStateOf(given.substringBefore('|')) }
+    var choice by remember { mutableStateOf(given.substringAfter('|', "").ifEmpty { null }) }
+    var found by remember { mutableStateOf<Found?>(null) }
+    fun leave() { focus.clearFocus(); s.root = null }
+    BackHandler { leave() }
+    LaunchedEffect(given) { text = given.substringBefore('|'); choice = given.substringAfter('|', "").ifEmpty { null } }
+    LaunchedEffect(text, choice, dark, prefs.font, prefs.classicFont, prefs.palette, prefs.tapWords, dicts) {
+        if (text.isBlank()) { found = null; return@LaunchedEffect }
+        delay(250); found = withContext(Dispatchers.Default) { lookupRoot(context, text, choice, dark) }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp)).background(LocalPalette.current.brush).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ leave() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back), tint = Color.White) }
+                Text(stringResource(R.string.root_finder), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            SearchBox(text, { text = it; choice = null }, Modifier.fillMaxWidth().padding(top = 6.dp))
+        }
+        if (found == null) Text(stringResource(R.string.root_hint), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+        else Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+            var shown by remember { mutableStateOf<Found?>(null) }
+            AndroidView({ ResultView(it) }, Modifier.fillMaxSize().clipToBounds(), onRelease = { it.destroy() }) { v ->
+                v.onWord = { w -> s.root = null; s.open(w) }
+                v.onRoot = { r -> choice = r.substringAfter('|', "").ifEmpty { null } }
+                if (shown !== found) { shown = found; found?.let { v.show(it.html) } }
             }
         }
     }

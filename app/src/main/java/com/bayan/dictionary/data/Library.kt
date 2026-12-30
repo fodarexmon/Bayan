@@ -35,7 +35,7 @@ data class Dict(
 class Suggestion(val display: String, val key: String)
 
 /** Installed dictionaries: where they live, their order and colours, and searching across them. */
-class Library(private val context: Context) {
+class Library(private val context: Context, private val roots: () -> Roots) {
     private val root = File(context.filesDir, "dicts").apply { mkdirs() }
     private val listFile = File(context.filesDir, "dictionaries.json")
     private val _dicts = MutableStateFlow(load())
@@ -93,20 +93,38 @@ class Library(private val context: Context) {
         val q = Text.normalize(query); if (q.isEmpty()) return emptyList()
         val raw = query.trim()
         val stems by lazy { Text.stems(q) }
+        val known by lazy { if (Text.hasArabic(q) && ' ' !in q) roots().analyse(raw).readings.take(4).flatMap { Roots.keys(it.root) }.distinct() else emptyList() }
         return relevant(query, direction).mapNotNull { d ->
             val o = open(d.id) ?: return@mapNotNull null
             var hits = o.index.exact(q)
+            // Arabic-Arabic dictionaries are arranged by root, so the word's own analysis guides them.
+            if (d.direction == "ar-ar" && known.isNotEmpty()) {
+                val real = hits.filter { h -> !h.synonym || h.head.let(Text::normalize) in known }
+                if (hits.any { it.synonym } && real.isNotEmpty()) hits = real
+                if (hits.isEmpty()) hits = known.firstNotNullOfOrNull { k -> o.index.exact(k).filter { !it.synonym }.ifEmpty { null } }.orEmpty()
+            }
             if (hits.isEmpty()) for (s in stems) { hits = o.index.exact(s); if (hits.isNotEmpty()) break }
             if (hits.isEmpty()) return@mapNotNull null
             hits = hits.sortedBy { h -> (if (h.display == raw) 0 else if (Text.stripTashkeel(h.display) == Text.stripTashkeel(raw)) 1 else 2) + (if (h.synonym) 3 else 0) }
                 .distinctBy { it.offset to it.size }.take(12)
+            card(d, o, hits)
+        }
+    }
+
+    /** The articles on [root] in every Arabic-Arabic dictionary that is switched on, whatever added it. */
+    fun rootCards(root: String): List<Card> = active("ar-ar").filter { it.id != "arabic-synonyms" }.mapNotNull { d ->
+        val o = open(d.id) ?: return@mapNotNull null
+        val hits = Roots.keys(root).flatMap { o.index.exact(it) }.filter { !it.synonym }.distinctBy { it.offset to it.size }.take(12)
+        if (hits.isEmpty()) null else card(d, o, hits)
+    }
+
+    private fun card(d: Dict, o: Open, hits: List<Hit>): Card? {
             val renderer = Renderer(d.id) { path -> resource(d.id, path)?.takeIf { it.length() < 2_000_000 }?.readText() }
             val entries = hits.mapNotNull { h ->
                 try { Entry(h.head, h.display.takeIf { h.synonym && Text.normalize(it) != Text.normalize(h.head) }?.let { "← $it" }, renderer.render(StarDict.parts(o.data.read(h.offset, h.size), d.types))) }
                 catch (e: IOException) { null }
             }
-            if (entries.isEmpty()) null else Card(d.id, d.name, d.color, d.direction == "ar-ar", entries)
-        }
+            return if (entries.isEmpty()) null else Card(d.id, d.name, d.color, d.direction == "ar-ar", entries)
     }
 
     /** Close spellings, for when nothing was found. */

@@ -114,4 +114,14 @@
     <string name="drive_link">اختيار الملفات</string>
     <string name="drive_unlink">فصل الربط</string>
     <string name="drive_error">تعذّر فتح ملفات درايف. أعد اختيار Bayan.json والقواميس المطابقة له معًا.</string>
+    <string name="root">الجذر</string>
+    <string name="root_finder">الكشف في المعاجم</string>
+    <string name="pattern">الوزن</string>
+    <string name="root_hint">اكتب أي كلمة عربية، حتى لو متصلة بحروف وضمائر، لتعرف جذرها ومادته في المعاجم. مثال: فسيكتبونها، استخراج، ميعاد</string>
+    <string name="root_tool">قد تكون أداة أو ظرفًا، والأدوات لا جذر لها.</string>
+    <string name="root_foreign">لا يُعرف لهذه الكلمة جذر عربي، والغالب أنها أعجمية.</string>
+    <string name="root_none">لم يُعثر على جذر. تأكد من كتابة الكلمة.</string>
+    <string name="root_arabic">الجذور للكلمات العربية فقط.</string>
+    <string name="root_many">تحتمل الكلمة أكثر من جذر، والأرجح أولًا.</string>
+    <string name="root_no_article">لا توجد مادة هذا الجذر في معاجمك المثبتة. نزّل معاجم أكثر من صفحة القواميس.</string>
 </resources>
